@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Quicklist</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&display=swap">
+<style>
+:root{
+  --bg:#EEF5EF; --surface:#FFFFFF; --ink:#14261B; --muted:#5E7266; --line:#D3E0D6;
+  --accent:#1F7A4D; --accent-ink:#FFFFFF; --danger:#D9402F; --done:#9AAFA0;
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){--bg:#0F1A13;--surface:#17251C;--ink:#E7F1EA;--muted:#93A99A;--line:#27402F;--accent:#4FCB8C;--accent-ink:#0B1A11;--danger:#FF7A68;--done:#5F7567;}
+}
+:root[data-theme="dark"]{--bg:#0F1A13;--surface:#17251C;--ink:#E7F1EA;--muted:#93A99A;--line:#27402F;--accent:#4FCB8C;--accent-ink:#0B1A11;--danger:#FF7A68;--done:#5F7567;}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Bricolage Grotesque",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;line-height:1.5}
+.app{max-width:640px;margin:0 auto;padding:clamp(20px,5vw,56px) 16px 96px}
+header{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:24px;flex-wrap:wrap}
+h1{margin:0;font-size:clamp(2.2rem,8vw,3.4rem);font-weight:800;letter-spacing:-.03em;line-height:1}
+.count{color:var(--muted);font-size:1rem}
+.add{display:flex;gap:8px;margin-bottom:20px}
+.add input{flex:1;min-width:0;font:inherit;font-size:1.05rem;padding:14px 16px;border:2px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink)}
+.add input::placeholder{color:var(--muted)}
+button{font:inherit;cursor:pointer}
+.btn{padding:0 22px;border:0;border-radius:12px;background:var(--accent);color:var(--accent-ink);font-weight:600;font-size:1rem;min-height:52px}
+.btn:active{transform:scale(.97)}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.progress{height:6px;border-radius:99px;background:var(--line);overflow:hidden;margin-bottom:16px}
+.progress i{display:block;height:100%;width:0;background:var(--accent);transition:width .3s ease}
+ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+li{display:flex;align-items:center;gap:6px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:4px 6px 4px 4px;
+  max-height:80px;transition:opacity .28s ease,transform .28s ease,max-height .28s ease .08s,margin .28s ease .08s,padding .28s ease .08s,background .2s}
+li.enter{animation:in .25s ease}
+@keyframes in{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+li.removing{opacity:0;transform:translateX(40px);max-height:0;padding-top:0;padding-bottom:0;margin-top:-8px;border-width:0;background:var(--danger);overflow:hidden}
+.check{flex:1;display:flex;align-items:center;gap:12px;min-height:48px;padding:0 8px;background:none;border:0;color:inherit;text-align:left;border-radius:10px}
+.box{width:26px;height:26px;flex:none;border:2px solid var(--muted);border-radius:8px;display:grid;place-items:center;transition:background .15s,border-color .15s}
+.box svg{width:16px;height:16px;stroke:var(--accent-ink);stroke-width:3;fill:none;stroke-linecap:round;stroke-linejoin:round;opacity:0;transition:opacity .15s}
+.label{font-size:1.1rem;word-break:break-word;transition:color .2s}
+li.done .box{background:var(--accent);border-color:var(--accent)}
+li.done .box svg{opacity:1}
+li.done .label{color:var(--done);text-decoration:line-through}
+.del{flex:none;width:48px;height:48px;border:0;border-radius:10px;background:none;color:var(--muted);display:grid;place-items:center}
+.del:hover,.del:focus-visible{color:var(--danger);background:color-mix(in srgb,var(--danger) 12%,transparent)}
+.del svg{width:20px;height:20px;stroke:currentColor;stroke-width:2;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.empty{text-align:center;color:var(--muted);padding:40px 16px;border:2px dashed var(--line);border-radius:12px}
+.clear{margin-top:16px;background:none;border:0;color:var(--muted);text-decoration:underline;min-height:44px}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translate(-50%,20px);opacity:0;pointer-events:none;
+  display:flex;align-items:center;gap:14px;background:var(--ink);color:var(--bg);padding:10px 12px 10px 18px;border-radius:12px;max-width:calc(100% - 32px);transition:opacity .2s,transform .2s;z-index:5}
+.toast.show{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+.toast button{background:none;border:0;color:var(--accent);font-weight:600;padding:8px 10px;border-radius:8px;filter:brightness(1.3)}
+@media (prefers-reduced-motion:reduce){*{transition-duration:.01ms!important;animation-duration:.01ms!important}}
+@media (max-width:420px){.btn{padding:0 16px}}
+</style>
+</head>
+<body>
+<main class="app">
+  <header>
+    <h1>Quicklist</h1>
+    <span class="count" id="count" aria-live="polite"></span>
+  </header>
+
+  <form class="add" id="form" autocomplete="off">
+    <input id="input" type="text" maxlength="60" placeholder="Adicionar item (ex.: arroz, 2 kg)" aria-label="Novo item">
+    <button class="btn" type="submit">Adicionar</button>
+  </form>
+
+  <div class="progress" aria-hidden="true"><i id="bar"></i></div>
+  <ul id="list"></ul>
+  <div class="empty" id="empty" hidden>Sua lista está vazia. Adicione o primeiro item acima.</div>
+  <button class="clear" id="clear" hidden>Remover itens concluídos</button>
+</main>
+
+<div class="toast" id="toast" role="status" aria-live="polite"><span id="toastMsg"></span><button id="undo">Desfazer</button></div>
+
+<script>
+(function(){
+  var KEY="quicklist:items";
+  var items=[], lastRemoved=null, toastTimer=null;
+  var $=function(id){return document.getElementById(id)};
+  var list=$("list"), input=$("input");
+
+  function load(){
+    try{var raw=localStorage.getItem(KEY);if(raw){var p=JSON.parse(raw);if(Array.isArray(p))return p;}}catch(e){}
+    return [];
+  }
+  function save(){try{localStorage.setItem(KEY,JSON.stringify(items));}catch(e){}}
+  function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,6)}
+
+  var CHECK='<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+  var TRASH='<svg viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 002 2h6a2 2 0 002-2l1-12M9 7V4h6v3"/></svg>';
+
+  function render(newId){
+    list.innerHTML="";
+    items.forEach(function(it){
+      var li=document.createElement("li");
+      li.dataset.id=it.id;
+      if(it.done)li.classList.add("done");
+      if(it.id===newId)li.classList.add("enter");
+
+      var t=document.createElement("button");
+      t.className="check"; t.type="button";
+      t.setAttribute("role","checkbox");
+      t.setAttribute("aria-checked",String(it.done));
+      t.innerHTML='<span class="box">'+CHECK+'</span><span class="label"></span>';
+      t.querySelector(".label").textContent=it.text;
+      t.addEventListener("click",function(){toggle(it.id)});
+
+      var d=document.createElement("button");
+      d.className="del"; d.type="button";
+      d.setAttribute("aria-label","Remover "+it.text);
+      d.innerHTML=TRASH;
+      d.addEventListener("click",function(){remove(it.id,li)});
+
+      li.appendChild(t); li.appendChild(d); list.appendChild(li);
+    });
+    stats();
+  }
+
+  function stats(){
+    var total=items.length, done=items.filter(function(i){return i.done}).length;
+    $("count").textContent=total?(done+" de "+total+" concluídos"):"";
+    $("bar").style.width=total?(done/total*100)+"%":"0";
+    $("empty").hidden=total>0;
+    $("clear").hidden=done===0;
+  }
+
+  function add(text){
+    text=text.trim(); if(!text)return;
+    var it={id:uid(),text:text,done:false};
+    items.unshift(it); save(); render(it.id);
+  }
+
+  function toggle(id){
+    items.forEach(function(i){if(i.id===id)i.done=!i.done});
+    save();
+    var li=list.querySelector('[data-id="'+id+'"]'), it=items.filter(function(i){return i.id===id})[0];
+    if(li&&it){
+      li.classList.toggle("done",it.done);
+      li.querySelector(".check").setAttribute("aria-checked",String(it.done));
+    }
+    stats();
+  }
+
+  function remove(id,li){
+    var idx=items.findIndex(function(i){return i.id===id});
+    if(idx<0)return;
+    var it=items[idx];
+    li.classList.add("removing");
+    setTimeout(function(){
+      items=items.filter(function(i){return i.id!==id});
+      lastRemoved={item:it,index:idx};
+      save(); render();
+      showToast("“"+it.text+"” removido");
+    },320);
+  }
+
+  function showToast(msg){
+    $("toastMsg").textContent=msg;
+    $("toast").classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer=setTimeout(hideToast,5000);
+  }
+  function hideToast(){$("toast").classList.remove("show")}
+
+  $("undo").addEventListener("click",function(){
+    if(!lastRemoved)return;
+    items.splice(Math.min(lastRemoved.index,items.length),0,lastRemoved.item);
+    var id=lastRemoved.item.id; lastRemoved=null;
+    save(); render(id); hideToast();
+  });
+
+  $("clear").addEventListener("click",function(){
+    var n=items.filter(function(i){return i.done}).length;
+    items=items.filter(function(i){return !i.done});
+    lastRemoved=null; save(); render();
+    showToast(n+(n===1?" item concluído removido":" itens concluídos removidos"));
+  });
+
+  $("form").addEventListener("submit",function(e){
+    e.preventDefault(); add(input.value); input.value=""; input.focus();
+  });
+
+  items=load(); render();
+})();
+</script>
+</body>
+</html>
